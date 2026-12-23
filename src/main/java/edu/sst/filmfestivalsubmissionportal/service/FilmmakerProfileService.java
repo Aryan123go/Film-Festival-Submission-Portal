@@ -5,6 +5,10 @@ import edu.sst.filmfestivalsubmissionportal.entity.FilmmakerProfile;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
 import edu.sst.filmfestivalsubmissionportal.exception.*;
 import java.util.LinkedHashSet;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -29,8 +33,8 @@ public class FilmmakerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmmakerProfileResponse> findAll() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public FilmmakerProfilePageResponse findAll(int page, int size) {
+        return toPage(repository.findAll(pageable(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -51,11 +55,11 @@ public class FilmmakerProfileService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmmakerProfileResponse> searchByTag(String tag) {
+    public FilmmakerProfilePageResponse searchByTag(String tag, int page, int size) {
         if (tag.isBlank()) {
             throw new InvalidRequestException("tag must not be blank");
         }
-        return repository.findDistinctByTag(tag.trim()).stream().map(this::toResponse).toList();
+        return toPage(repository.findDistinctByTag(tag.strip(), pageable(page, size)), page, size);
     }
 
     private FilmmakerProfile get(Long id) {
@@ -91,5 +95,17 @@ public class FilmmakerProfileService {
     private FilmmakerProfileResponse toResponse(FilmmakerProfile p) {
         return new FilmmakerProfileResponse(p.getId(), p.getName(), p.getEmail(), p.getBio(),
                 new LinkedHashSet<>(p.getTags()));
+    }
+
+    // Very large page numbers are capped so the database offset cannot overflow.
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(Math.min(page, Integer.MAX_VALUE / size), size, Sort.by("id").ascending());
+    }
+
+    private FilmmakerProfilePageResponse toPage(Page<FilmmakerProfile> result, int page, int size) {
+        boolean empty = result.getTotalElements() == 0;
+        return new FilmmakerProfilePageResponse(result.getContent().stream().map(this::toResponse).toList(), page, size,
+                result.getTotalElements(), result.getTotalPages(),
+                empty || page == 0, empty || result.isLast());
     }
 }

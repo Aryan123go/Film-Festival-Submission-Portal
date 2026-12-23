@@ -1,4 +1,4 @@
-# Film Festival Submission Portal (Lab 02)
+# Film Festival Submission Portal (Lab 03)
 
 ## Setup
 Requires Java 17+. From the project folder:
@@ -32,11 +32,23 @@ Create a listing:
 ## DTO decisions
 - Separate create, replace, patch and response DTOs. Entities never leave the service layer.
 - PUT requires every editable field.
-- PATCH changes only supplied fields. Omitted and explicit `null` both keep the current value. `"tags": []` clears tags.
+- PATCH changes only supplied fields. Explicit `null` is rejected with 400. `{}` changes nothing. `"tags": []` clears tags.
 - Emails are stored in lowercase and are unique.
 - A listing returns `filmmakerId` instead of the nested profile.
 
+## Validation and errors
+Names and titles: 2 to 100 characters. Bio and synopsis: 5 to 1000. Tags: at most 10, each 1 to 40. Text is trimmed first.
+Errors return `status`, `message`, `path` and `errors`.
+
+## Pagination
+All collection routes accept `page` (default 0) and `size` (default 10, 1 to 100), sorted by ID.
+They return `content`, `page`, `size`, `totalElements`, `totalPages`, `first` and `last`.
+
 ## Verification
+Automated test (includes the 500 response):
+
+    .\mvnw.cmd test
+
 With the app running:
 
     powershell -ExecutionPolicy Bypass -File .\verify.ps1

@@ -7,6 +7,10 @@ import edu.sst.filmfestivalsubmissionportal.repository.FilmEntryRepository;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
 import edu.sst.filmfestivalsubmissionportal.exception.*;
 import java.util.LinkedHashSet;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,8 +35,8 @@ public class FilmEntryService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> findAll() {
-        return toResponses(entries.findAll());
+    public FilmEntryPageResponse findAll(int page, int size) {
+        return toPage(entries.findAll(pageable(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
@@ -53,17 +57,17 @@ public class FilmEntryService {
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> searchByTag(String tag) {
+    public FilmEntryPageResponse searchByTag(String tag, int page, int size) {
         if (tag.isBlank()) {
             throw new InvalidRequestException("tag must not be blank");
         }
-        return toResponses(entries.findDistinctByTag(tag.trim()));
+        return toPage(entries.findDistinctByTag(tag.strip(), pageable(page, size)), page, size);
     }
 
     @Transactional(readOnly = true)
-    public List<FilmEntryResponse> findByOwnerId(Long ownerId) {
+    public FilmEntryPageResponse findByOwnerId(Long ownerId, int page, int size) {
         getOwner(ownerId);
-        return toResponses(entries.findByOwner_Id(ownerId));
+        return toPage(entries.findByOwner_Id(ownerId, pageable(page, size)), page, size);
     }
 
     private FilmEntry get(Long id) {
@@ -87,12 +91,20 @@ public class FilmEntryService {
         }
     }
 
-    private List<FilmEntryResponse> toResponses(List<FilmEntry> list) {
-        return list.stream().map(this::toResponse).toList();
-    }
-
     private FilmEntryResponse toResponse(FilmEntry e) {
         return new FilmEntryResponse(e.getId(), e.getTitle(), e.getSynopsis(),
                 new LinkedHashSet<>(e.getTags()), e.getOwner().getId());
+    }
+
+    // Very large page numbers are capped so the database offset cannot overflow.
+    private Pageable pageable(int page, int size) {
+        return PageRequest.of(Math.min(page, Integer.MAX_VALUE / size), size, Sort.by("id").ascending());
+    }
+
+    private FilmEntryPageResponse toPage(Page<FilmEntry> result, int page, int size) {
+        boolean empty = result.getTotalElements() == 0;
+        return new FilmEntryPageResponse(result.getContent().stream().map(this::toResponse).toList(), page, size,
+                result.getTotalElements(), result.getTotalPages(),
+                empty || page == 0, empty || result.isLast());
     }
 }

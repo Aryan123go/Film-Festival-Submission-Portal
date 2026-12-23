@@ -3,6 +3,8 @@ package edu.sst.filmfestivalsubmissionportal.controller;
 import edu.sst.filmfestivalsubmissionportal.dto.*;
 import edu.sst.filmfestivalsubmissionportal.service.FilmmakerProfileService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -25,8 +27,10 @@ public class FilmmakerProfileController {
     }
 
     @GetMapping
-    public List<FilmmakerProfileResponse> findAll() {
-        return service.findAll();
+    public FilmmakerProfilePageResponse findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.findAll(page, size);
     }
 
     @GetMapping("/{id}")
@@ -47,8 +51,10 @@ public class FilmmakerProfileController {
     }
 
     @GetMapping("/search")
-    public List<FilmmakerProfileResponse> searchByTag(@RequestParam
-            @Pattern(regexp = "(?s)\\s*\\S(.{0,38}\\S)?\\s*", message = "must be 1 to 40 characters") String tag) {
-        return service.searchByTag(tag);
+    public FilmmakerProfilePageResponse searchByTag(@RequestParam
+            @Pattern(regexp = "(?s)\\s*\\S(.{0,38}\\S)?\\s*", message = "must be 1 to 40 characters") String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.searchByTag(tag, page, size);
     }
 }

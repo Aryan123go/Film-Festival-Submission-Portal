@@ -3,6 +3,8 @@ package edu.sst.filmfestivalsubmissionportal.controller;
 import edu.sst.filmfestivalsubmissionportal.dto.*;
 import edu.sst.filmfestivalsubmissionportal.service.FilmEntryService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
@@ -25,8 +27,10 @@ public class FilmEntryController {
     }
 
     @GetMapping
-    public List<FilmEntryResponse> findAll() {
-        return service.findAll();
+    public FilmEntryPageResponse findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.findAll(page, size);
     }
 
     @GetMapping("/{id}")
@@ -45,13 +49,17 @@ public class FilmEntryController {
     }
 
     @GetMapping("/search")
-    public List<FilmEntryResponse> searchByTag(@RequestParam
-            @Pattern(regexp = "(?s)\\s*\\S(.{0,38}\\S)?\\s*", message = "must be 1 to 40 characters") String tag) {
-        return service.searchByTag(tag);
+    public FilmEntryPageResponse searchByTag(@RequestParam
+            @Pattern(regexp = "(?s)\\s*\\S(.{0,38}\\S)?\\s*", message = "must be 1 to 40 characters") String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.searchByTag(tag, page, size);
     }
 
     @GetMapping("/by-owner/{ownerId}")
-    public List<FilmEntryResponse> findByOwnerId(@PathVariable @Positive Long ownerId) {
-        return service.findByOwnerId(ownerId);
+    public FilmEntryPageResponse findByOwnerId(@PathVariable @Positive Long ownerId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.findByOwnerId(ownerId, page, size);
     }
 }
