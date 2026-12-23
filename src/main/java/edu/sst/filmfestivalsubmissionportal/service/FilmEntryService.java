@@ -5,14 +5,13 @@ import edu.sst.filmfestivalsubmissionportal.entity.FilmEntry;
 import edu.sst.filmfestivalsubmissionportal.entity.FilmmakerProfile;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmEntryRepository;
 import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
+import edu.sst.filmfestivalsubmissionportal.exception.*;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -49,14 +48,14 @@ public class FilmEntryService {
 
     public FilmEntryResponse patch(Long id, FilmEntryPatchRequest r) {
         FilmEntry entry = get(id);
-        apply(entry, r.title(), r.synopsis(), r.tags(), r.filmmakerId());
+        apply(entry, r.getTitle(), r.getSynopsis(), r.getTags(), r.getFilmmakerId());
         return toResponse(entry);
     }
 
     @Transactional(readOnly = true)
     public List<FilmEntryResponse> searchByTag(String tag) {
         if (tag.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "tag must not be blank");
+            throw new InvalidRequestException("tag must not be blank");
         }
         return toResponses(entries.findDistinctByTag(tag.trim()));
     }
@@ -69,16 +68,16 @@ public class FilmEntryService {
 
     private FilmEntry get(Long id) {
         return entries.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Listing not found"));
+                () -> new FilmEntryNotFoundException(id));
     }
 
     private FilmmakerProfile getOwner(Long id) {
         return profiles.findById(id).orElseThrow(
-                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Profile not found"));
+                () -> new FilmmakerProfileNotFoundException(id));
     }
 
     // Null means "keep the current value". Create and replace never pass null (validated).
-    private void apply(FilmEntry entry, String title, String synopsis, Set<String> tags, Long ownerId) {
+    private void apply(FilmEntry entry, String title, String synopsis, List<String> tags, Long ownerId) {
         if (ownerId != null) entry.setOwner(getOwner(ownerId));
         if (title != null) entry.setTitle(title.trim());
         if (synopsis != null) entry.setSynopsis(synopsis.trim());

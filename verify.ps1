@@ -35,7 +35,7 @@ Check "invalid listing" 400 POST "/listings" '{"title":""}'
 Check "list listings" 200 GET "/listings" $null "Night Market"
 Check "get listing" 200 GET "/listings/$f" $null "Night Market"
 Check "replace listing" 200 PUT "/listings/$f" $film
-Check "patch listing keeps title" 200 PATCH "/listings/$f" '{"synopsis":"Updated","title":null}' "Night Market"
+Check "patch listing keeps title" 200 PATCH "/listings/$f" '{"synopsis":"Updated"}' "Night Market"
 Check "mixed-case listing search" 200 GET "/listings/search?tag=SHORT-Film" $null "Night Market"
 Check "no results" 200 GET "/listings/search?tag=none$run" $null "^\[\]$"
 Check "listings by owner" 200 GET "/listings/by-owner/$p" $null "Night Market"

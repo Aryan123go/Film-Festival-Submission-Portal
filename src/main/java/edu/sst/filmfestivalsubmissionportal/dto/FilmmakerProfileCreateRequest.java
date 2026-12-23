@@ -1,11 +1,17 @@
 package edu.sst.filmfestivalsubmissionportal.dto;
 
 import jakarta.validation.constraints.*;
-import java.util.Set;
+import java.util.List;
 
 public record FilmmakerProfileCreateRequest(
-        @NotBlank @Size(max = 255) String name,
-        @NotBlank @Email @Size(max = 255) String email,
-        @NotBlank @Size(max = 2000) String bio,
-        @NotNull Set<@NotBlank @Size(max = 255) String> tags) {
+        @NotBlank @Size(min = 2, max = 100) String name,
+        @NotBlank @Email @Size(max = 254) String email,
+        @NotBlank @Size(min = 5, max = 1000) String bio,
+        @NotNull @Size(max = 10) List<@NotBlank @Size(max = 40) String> tags) {
+    public FilmmakerProfileCreateRequest {
+        name = Trim.text(name);
+        email = Trim.text(email);
+        bio = Trim.text(bio);
+        tags = Trim.list(tags);
+    }
 }
